@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}VendorBridge{% endblock %} | Procurement ERP</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&amp;family=Poppins:wght@500;600&amp;display=swap');
+        
+        :root {
+            --primary: #6D28D9;
+        }
+        
+        body {
+            font-family: 'Inter', system_ui, sans-serif;
+        }
+        
+        .font-display {
+            font-family: 'Poppins', system_ui, sans-serif;
+        }
+
+        .odoo-purple {
+            color: #6D28D9;
+        }
+        
+        .sidebar-link {
+            transition: all 0.2s cubic-bezier(0.4, 0.2, 1);
+        }
+        
+        .sidebar-link:hover {
+            background-color: #F3E8FF;
+            color: #6D28D9;
+            transform: translateX(3px);
+        }
+        
+        .sidebar-link.active {
+            background-color: #6D28D9;
+            color: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px -1px rgb(109 40 217 / 0.2);
+        }
+
+        .erp-card {
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            border: 1px solid #f1e7ff;
+        }
+        
+        .erp-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+        }
+
+        .status-badge {
+            font-size: 0.75rem;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .table-row-hover:hover {
+            background-color: #faf5ff;
+        }
+
+        .modal {
+            animation: fadeInScale 0.2s ease forwards;
+        }
+
+        @keyframes fadeInScale {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .section-header {
+            background: linear-gradient(to right, #6D28D9, #7C3AED);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 700;
+        }
+
+        .nav-header {
+            letter-spacing: 1.5px;
+            font-size: 10px;
+        }
+    </style>
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="bg-slate-50">
+    <!-- Top Navbar -->
+    <nav class="bg-white border-b border-slate-200 sticky top-0 z-50">
+        <div class="max-w-screen-2xl mx-auto">
+            <div class="flex items-center justify-between px-6 h-16">
+                <!-- Logo -->
+                <div class="flex items-center gap-x-3">
+                    <div class="w-10 h-10 bg-violet-600 rounded-2xl flex items-center justify-center shadow-inner">
+                        <span class="text-white font-bold text-3xl tracking-tighter">VB</span>
+                    </div>
+                    <div>
+                        <span class="font-display text-2xl font-semibold text-slate-900">VendorBridge</span>
+                        <span class="text-[10px] font-mono tracking-[3px] text-violet-500 block -mt-1">ERP</span>
+                    </div>
+                </div>
+
+                <!-- Search Bar (visible on larger screens) -->
+                {% if current_user %}
+                <div class="hidden md:flex flex-1 max-w-md mx-8">
+                    <div class="relative w-full">
+                        <input type="text" 
+                               class="w-full bg-slate-100 border border-slate-200 focus:border-violet-300 focus:ring-1 focus:ring-violet-200 rounded-3xl py-2.5 pl-11 pr-4 text-sm placeholder:text-slate-400 outline-none"
+                               placeholder="Search vendors, RFQs, POs...">
+                        <i class="fa-solid fa-search absolute left-4 top-3 text-slate-400"></i>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- User Menu -->
+                {% if current_user %}
+                <div class="flex items-center gap-x-4">
+                    <div class="hidden sm:flex items-center gap-x-2 text-right">
+                        <div>
+                            <div class="text-sm font-semibold text-slate-800">{{ current_user.name }}</div>
+                            <div class="text-xs text-slate-500 capitalize">{{ current_user.role.replace('_', ' ') }}</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Notifications Bell -->
+                    <div class="relative group">
+                        <button onclick="showNotificationsDropdown()" class="relative p-2 text-slate-500 hover:text-violet-600 transition-colors">
+                            <i class="fa-solid fa-bell text-xl"></i>
+                            <span class="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
+                        </button>
+                        
+                        <!-- Notifications Dropdown -->
+                        <div id="notificationsDropdown" class="hidden absolute right-0 mt-2 w-80 bg-white rounded-3xl shadow-xl border border-slate-100 py-2 z-[999]">
+                            <div class="px-4 py-2 border-b flex items-center justify-between">
+                                <span class="font-semibold text-sm">Notifications</span>
+                                <a href="{{ url_for('activity_logs') }}" class="text-xs text-violet-600 hover:underline">View all</a>
+                            </div>
+                            <div class="max-h-72 overflow-auto text-sm" id="notificationsList">
+                                <!-- Populated by JS or server -->
+                                <div class="px-4 py-3 text-xs text-slate-400">Loading recent activity...</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="relative group">
+                        <button class="flex items-center gap-x-2 focus:outline-none">
+                            <div class="w-9 h-9 bg-violet-100 rounded-2xl flex items-center justify-center ring-2 ring-violet-200">
+                                <i class="fa-solid fa-user text-violet-600"></i>
+                            </div>
+                        </button>
+                        
+                        <!-- Dropdown -->
+                        <div class="absolute right-0 mt-2 w-56 bg-white rounded-3xl shadow-xl border border-slate-100 py-2 hidden group-hover:block z-50">
+                            <div class="px-4 py-2 border-b">
+                                <p class="text-sm font-medium">{{ current_user.name }}</p>
+                                <p class="text-xs text-slate-500">{{ current_user.email }}</p>
+                            </div>
+                            <a href="{{ url_for('dashboard') }}" class="flex items-center gap-x-3 px-4 py-2.5 text-sm hover:bg-slate-50">
+                                <i class="fa-solid fa-tachometer-alt w-4"></i> 
+                                <span>Dashboard</span>
+                            </a>
+                            <a href="{{ url_for('activity_logs') }}" class="flex items-center gap-x-3 px-4 py-2.5 text-sm hover:bg-slate-50">
+                                <i class="fa-solid fa-history w-4"></i> 
+                                <span>Activity Logs</span>
+                            </a>
+                            <div class="border-t my-1"></div>
+                            <a href="{{ url_for('logout') }}" class="flex items-center gap-x-3 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50">
+                                <i class="fa-solid fa-sign-out-alt w-4"></i> 
+                                <span>Sign Out</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                {% else %}
+                <div>
+                    <a href="{{ url_for('login') }}" 
+                       class="px-6 py-2.5 text-sm font-semibold bg-violet-600 hover:bg-violet-700 text-white rounded-3xl transition-colors">
+                        Login
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-screen-2xl mx-auto flex">
+        <!-- Sidebar -->
+        {% if current_user %}
+        <div class="w-72 bg-white border-r border-slate-200 min-h-[calc(100vh-4rem)] p-4 hidden lg:block">
+            <div class="px-3 py-2">
+                <div class="nav-header text-violet-500 font-bold px-3 mb-3">MAIN MENU</div>
+                
+                <nav class="space-y-1">
+                    <a href="{{ url_for('dashboard') }}" 
+                       class="sidebar-link flex items-center gap-x-3 px-4 py-3 text-sm font-medium rounded-2xl {% if request.endpoint == 'dashboard' %}active{% endif %}">
+                        <i class="fa-solid fa-chart-line w-5"></i>
+                        <span>Dashboard</span>
+                    </a>
+                    
+                    {% if current_user.role in ['admin', 'procurement_officer', 'manager'] %}
+                    <a href="{{ url_for('vendors') }}" 
+                       class="sidebar-link flex items-center gap-x-3 px-4 py-3 text-sm font-medium rounded-2xl {% if request.endpoint == 'vendors' %}active{% endif %}">
+                        <i class="fa-solid fa-handshake w-5"></i>
+                        <span>Vendor Management</span>
+                    </a>
+                    {% endif %}
+                    
+                    <a href="{{ url_for('rfqs') }}" 
+                       class="sidebar-link flex items-center gap-x-3 px-4 py-3 text-sm font-medium rounded-2xl {% if request.endpoint == 'rfqs' or request.endpoint == 'rfq_detail' or request.endpoint == 'create_rfq' %}active{% endif %}">
+                        <i class="fa-solid fa-file-invoice w-5"></i>
+                        <span>RFQs</span>
+                    </a>
+                    
+                    {% if current_user.role in ['procurement_officer', 'admin', 'manager'] %}
+                    <a href="{{ url_for('compare_quotations', rfq_id=1) }}" 
+                       class="sidebar-link flex items-center gap-x-3 px-4 py-3 text-sm font-medium rounded-2xl">
+                        <i class="fa-solid fa-balance-scale w-5"></i>
+                        <span>Quotation Comparison</span>
+                    </a>
+                    {% endif %}
+                    
+                    {% if current_user.role in ['manager', 'admin'] %}
+                    <a href="{{ url_for('approvals') }}" 
+                       class="sidebar-link flex items-center gap-x-3 px-4 py-3 text-sm font-medium rounded-2xl {% if request.endpoint == 'approvals' %}active{% endif %}">
+                        <i class="fa-solid fa-check-double w-5"></i>
+                        <span>Approvals</span>
+                        {% if pending_approvals is defined and pending_approvals > 0 %}
+                        <span class="ml-auto bg-red-500 text-white text-[10px] px-2 py-0.5 rounded-full">{{ pending_approvals }}</span>
+                        {% endif %}
+                    </a>
+                    {% endif %}
+                    
+                    <a href="{{ url_for('purchase_orders') }}" 
+                       class="sidebar-link flex items-center gap-x-3 px-4 py-3 text-sm font-medium rounded-2xl {% if request.endpoint == 'purchase_orders' %}active{% endif %}">
+                        <i class="fa-solid fa-shopping-cart w-5"></i>
+                        <span>Purchase Orders</span>
+                    </a>
+                    
+                    {% if current_user.role in ['admin', 'manager', 'procurement_officer'] %}
+                    <a href="{{ url_for('reports') }}" 
+                       class="sidebar-link flex items-center gap-x-3 px-4 py-3 text-sm font-medium rounded-2xl {% if request.endpoint == 'reports' %}active{% endif %}">
+                        <i class="fa-solid fa-chart-pie w-5"></i>
+                        <span>Reports &amp; Analytics</span>
+                    </a>
+                    {% endif %}
+                    
+                    <a href="{{ url_for('activity_logs') }}" 
+                       class="sidebar-link flex items-center gap-x-3 px-4 py-3 text-sm font-medium rounded-2xl {% if request.endpoint == 'activity_logs' %}active{% endif %}">
+                        <i class="fa-solid fa-history w-5"></i>
+                        <span>Activity Logs</span>
+                    </a>
+                </nav>
+            </div>
+            
+            <!-- Quick Actions -->
+            <div class="mt-8 px-3">
+                <div class="text-xs font-semibold tracking-widest text-slate-400 px-3 mb-3">QUICK ACTIONS</div>
+                
+                {% if current_user.role in ['procurement_officer', 'admin'] %}
+                <a href="{{ url_for('create_rfq') }}" 
+                   class="flex items-center justify-center gap-x-2 w-full bg-violet-600 hover:bg-violet-700 transition-colors text-white text-sm font-semibold py-3 rounded-2xl mb-2">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>New RFQ</span>
+                </a>
+                {% endif %}
+                
+                {% if current_user.role == 'vendor' %}
+                <a href="{{ url_for('rfqs') }}" 
+                   class="flex items-center justify-center gap-x-2 w-full bg-emerald-600 hover:bg-emerald-700 transition-colors text-white text-sm font-semibold py-3 rounded-2xl">
+                    <i class="fa-solid fa-file-signature"></i>
+                    <span>Submit Quotations</span>
+                </a>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Main Content -->
+        <div class="flex-1 p-6 lg:p-8 max-w-[1480px]">
+            <!-- Flash Messages -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="mb-4 px-5 py-3.5 rounded-3xl flex items-start gap-x-3 
+                            {% if category == 'success' %}bg-emerald-50 border border-emerald-200 text-emerald-700
+                            {% elif category == 'danger' %}bg-red-50 border border-red-200 text-red-700
+                            {% elif category == 'warning' %}bg-amber-50 border border-amber-200 text-amber-700
+                            {% else %}bg-blue-50 border border-blue-200 text-blue-700{% endif %}">
+                            <i class="fa-solid {% if category == 'success' %}fa-check-circle{% elif category == 'danger' %}fa-exclamation-circle{% elif category == 'warning' %}fa-exclamation-triangle{% else %}fa-info-circle{% endif %} mt-0.5"></i>
+                            <span class="text-sm font-medium">{{ message }}</span>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            {% block content %}{% endblock %}
+        </div>
+    </div>
+
+    <script>
+        // Tailwind script
+        function initializeTailwind() {
+            document.documentElement.style.setProperty('--accent', '#6D28D9');
+        }
+        
+        // Simple modal helper
+        window.showModal = function(modalId) {
+            const modal = document.getElementById(modalId);
+            if (modal) modal.classList.remove('hidden');
+        }
+        
+        window.hideModal = function(modalId) {
+            const modal = document.getElementById(modalId);
+            if (modal) modal.classList.add('hidden');
+        }
+        
+        // Confirm before action
+        window.confirmAction = function(message, callback) {
+            if (confirm(message)) {
+                callback();
+            }
+        }
+
+        // Notifications dropdown
+        let notificationsLoaded = false;
+        
+        window.showNotificationsDropdown = function() {
+            const dropdown = document.getElementById('notificationsDropdown');
+            if (!dropdown) return;
+            
+            dropdown.classList.toggle('hidden');
+            
+            if (!notificationsLoaded) {
+                // Fetch recent activity (simplified - in real app use API)
+                fetch('/activity-logs')
+                    .then(() => {
+                        // For demo we show static recent items or redirect
+                        const list = document.getElementById('notificationsList');
+                        if (list) {
+                            list.innerHTML = `
+                                <a href="/activity-logs" class="block px-4 py-2.5 hover:bg-slate-50 text-xs">
+                                    <div class="font-medium">Quotation Approved</div>
+                                    <div class="text-slate-500">Manager approved TechSupply quote • just now</div>
+                                </a>
+                                <a href="/activity-logs" class="block px-4 py-2.5 hover:bg-slate-50 text-xs">
+                                    <div class="font-medium">Invoice Sent</div>
+                                    <div class="text-slate-500">INV-2026-0001 emailed to vendor</div>
+                                </a>
+                                <a href="/activity-logs" class="block px-4 py-2.5 hover:bg-slate-50 text-xs">
+                                    <div class="font-medium">New RFQ Created</div>
+                                    <div class="text-slate-500">Laptop Procurement - Q2 2026</div>
+                                </a>
+                            `;
+                        }
+                    })
+                    .catch(() => {
+                        window.location.href = '/activity-logs';
+                    });
+                notificationsLoaded = true;
+            }
+        }
+        
+        // Close dropdown when clicking outside
+        document.addEventListener('click', function(e) {
+            const dropdown = document.getElementById('notificationsDropdown');
+            if (dropdown && !dropdown.contains(e.target) && !e.target.closest('button[onclick*="showNotificationsDropdown"]')) {
+                dropdown.classList.add('hidden');
+            }
+        });
+        
+        document.addEventListener('DOMContentLoaded', initializeTailwind);
+    </script>
+    
+    {% block scripts %}{% endblock %}
+</body>
+</html>

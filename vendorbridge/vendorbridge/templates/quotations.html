@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}Quotation Comparison{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto">
+    <div class="mb-6">
+        <a href="{{ url_for('rfqs') }}" class="text-violet-600 text-sm flex items-center gap-x-1 hover:underline"><i class="fa-solid fa-arrow-left"></i> Back to RFQs</a>
+        <h1 class="text-3xl font-semibold tracking-tight mt-2">Quotation Comparison</h1>
+        <p class="text-slate-500">RFQ #{{ rfq.id }} — {{ rfq.title }}</p>
+    </div>
+    
+    {% if quotations %}
+    <div class="bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-sm">
+        <div class="overflow-x-auto">
+            <table class="w-full min-w-[900px]">
+                <thead>
+                    <tr class="bg-slate-900 text-white text-xs tracking-wider">
+                        <th class="text-left px-6 py-4 font-medium">VENDOR</th>
+                        <th class="text-right px-6 py-4 font-medium">PRICE (₹)</th>
+                        <th class="text-center px-6 py-4 font-medium">DELIVERY</th>
+                        <th class="text-left px-6 py-4 font-medium">NOTES / TERMS</th>
+                        <th class="text-center px-6 py-4 font-medium">RATING</th>
+                        <th class="text-center px-6 py-4 font-medium">ACTION</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y text-sm">
+                    {% for q in quotations %}
+                    <tr class="{% if loop.first %}bg-emerald-50{% endif %} table-row-hover">
+                        <td class="px-6 py-5">
+                            <div class="font-semibold text-lg">{{ q.vendor_name }}</div>
+                            <div class="text-xs text-slate-500 font-mono">{{ q.gst_number or '' }}</div>
+                        </td>
+                        
+                        <td class="px-6 py-5 text-right">
+                            <div class="font-mono text-2xl font-semibold tracking-tighter {% if loop.first %}text-emerald-600{% endif %}">
+                                ₹{{ "{:,.0f}".format(q.price) }}
+                            </div>
+                            {% if loop.first %}
+                            <div class="text-[10px] text-emerald-600 font-bold tracking-wider">LOWEST PRICE</div>
+                            {% endif %}
+                        </td>
+                        
+                        <td class="px-6 py-5 text-center">
+                            <div class="inline-flex flex-col items-center">
+                                <span class="font-semibold text-xl">{{ q.delivery_days }}</span>
+                                <span class="text-xs -mt-1 text-slate-500">DAYS</span>
+                            </div>
+                        </td>
+                        
+                        <td class="px-6 py-5 max-w-xs text-xs text-slate-600">{{ q.notes or 'Standard terms apply.' }}</td>
+                        
+                        <td class="px-6 py-5 text-center">
+                            <div class="flex justify-center items-center gap-x-1 text-amber-500">
+                                {% for i in range(5) %}
+                                    <i class="fa-solid fa-star {% if i < (q.rating | round) %}text-amber-400{% else %}text-amber-200{% endif %}"></i>
+                                {% endfor %}
+                            </div>
+                            <div class="text-xs mt-0.5 font-medium">{{ q.rating }}</div>
+                        </td>
+                        
+                        <td class="px-6 py-5 text-center">
+                            {% if q.status == 'Submitted' %}
+                            <form method="POST" action="{{ url_for('generate_po', rfq_id=rfq.id, quotation_id=q.id) }}">
+                                <button type="submit" 
+                                        class="px-5 py-2 text-xs font-bold tracking-wider bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl transition">
+                                    SELECT &amp; GENERATE PO
+                                </button>
+                            </form>
+                            {% else %}
+                            <span class="px-4 py-1 text-xs rounded-2xl bg-slate-100 text-slate-500 font-medium">{{ q.status }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <div class="mt-4 text-xs text-slate-400 flex items-center gap-x-2">
+        <i class="fa-solid fa-info-circle"></i>
+        <span>Lowest price is highlighted in green. Consider delivery time and vendor rating before final selection.</span>
+    </div>
+    {% else %}
+    <div class="text-center py-20 bg-white border border-dashed rounded-3xl">
+        <p class="text-slate-400">No quotations available for comparison.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

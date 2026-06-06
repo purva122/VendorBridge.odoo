@@ -1,0 +1,27 @@
+/* VendorBridge Custom Styles - Odoo Inspired */
+:root {
+  --vb-purple: #6D28D9;
+}
+
+.erp-table th {
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-size: 0.75rem;
+}
+
+/* Print styles for Invoice */
+@media print {
+  nav, aside, .print\:hidden, button, form {
+    display: none !important;
+  }
+  
+  .max-w-3xl {
+    max-width: 100% !important;
+    margin: 0 !important;
+  }
+  
+  body {
+    background: white !important;
+  }
+}
